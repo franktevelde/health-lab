@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="nl">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087d73">
+<title>Frank Health Lab 0.7</title>
+<style>
+* {box-sizing:border-box}
+body {font:16px system-ui,-apple-system,sans-serif;background:#f2f7f5;color:#203b38;margin:0;padding:16px}
+main {max-width:600px;margin:auto}
+h1 {color:#087d73}
+.card {background:#fff;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #0001}
+label {display:block;margin:15px 0 7px;font-weight:600}
+select,textarea,button,input[type=file] {width:100%;padding:12px;font:inherit;border-radius:10px}
+button {background:#087d73;color:white;border:0;margin-top:12px;font-weight:650;cursor:pointer}
+button.danger {background:#a33d3d}
+input[type=range] {width:100%;accent-color:#087d73}
+.score {float:right;color:#087d73}
+fieldset {border:1px solid #c9d8d4;border-radius:12px;margin-top:18px}
+.choice {display:flex;align-items:center;gap:10px;font-weight:400;margin:12px 0}
+.choice input {width:20px;height:20px}
+small {color:#526c68}
+[hidden] {display:none!important}
+progress {width:100%;accent-color:#087d73}
+button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid orange}
+</style>
+</head>
+<body><main>
+<h1>🌿 Frank Health Lab</h1>
+<p>Versie 0.7 · Nieuwsgierigheid boven controle</p>
+<section class="card">
+<h2>Mijn check-in</h2>
+<label for="moment">Meetmoment</label>
+<select id="moment"><option value="ochtend">🌅 Ochtend</option><option value="middag">☀️ Middag</option><option value="avond">🌙 Avond</option></select>
+<div id="questions"></div>
+<fieldset><legend>Wat heb je gedaan sinds de vorige check-in?</legend>
+<small>Meerdere keuzes mogelijk</small>
+<div id="activities">
+<label class="choice"><input type="checkbox" value="Gesprekken / overleg">Gesprekken / overleg</label>
+<label class="choice"><input type="checkbox" value="Geconcentreerd denkwerk">Geconcentreerd denkwerk</label>
+<label class="choice"><input type="checkbox" value="Fietsen / woon-werk">Fietsen / woon-werk</label>
+<label class="choice"><input type="checkbox" value="Wandelen / bewegen">Wandelen / bewegen</label>
+<label class="choice"><input type="checkbox" value="Krachttraining / sporten">Krachttraining / sporten</label>
+<label class="choice"><input type="checkbox" value="Eten / koken">Eten / koken</label>
+<label class="choice"><input type="checkbox" value="Rust / ontspanning">Rust / ontspanning</label>
+<label class="choice"><input type="checkbox" value="Sociale activiteit">Sociale activiteit</label>
+<label class="choice"><input type="checkbox" value="Anders">Anders</label>
+</div></fieldset>
+<label for="note">Bijzonderheden (optioneel)</label>
+<textarea id="note" rows="2" maxlength="300"></textarea>
+<button type="button" id="save">Bewaar mijn check-in</button>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+<section class="card">
+<h2>📊 Mijn dashboard</h2>
+<label for="periode">Periode</label>
+<select id="periode"><option value="7">7 dagen</option><option value="21" selected>21 dagen</option><option value="all">Alle dagen</option></select>
+<h3>⚡ Mentale energie per dagdeel</h3><div id="energy"></div>
+<h3>🧠 Mentale belasting</h3><p id="load"></p>
+<h3>❤️ Slaap en herstel</h3><p id="recovery"></p>
+<small>Beschrijvende gemiddelden, geen medische beoordeling.</small>
+</section>
+<section class="card">
+<h2>Pulse import</h2>
+<p>Importeer wekelijks <strong>dagoverzicht.csv</strong>. Bestaande datums worden bijgewerkt.</p>
+<input id="pulseFile" type="file" accept=".csv,text/csv">
+<p id="pulseStatus" role="status"></p>
+</section>
+<section class="card">
+<h2>📋 Mijn metingen</h2><p id="count"></p><ul id="history"></ul>
+<button type="button" class="danger" id="clearChecks">🗑️ Wis alle check-ins</button>
+<p id="clearStatus" role="status" aria-live="polite"></p>
+<button type="button" id="exportJSON">Exporteer check-ins (JSON)</button>
+<button type="button" id="exportCSV">Exporteer check-ins (CSV)</button>
+<p><small>Alle gegevens blijven lokaal in deze browser. Maak regelmatig een back-up. Er is geen synchronisatie.</small></p>
+</section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const KEY = 'frank-health-lab-v1';
+  const PULSE_KEY = 'frank-pulse-daily-v1';
+  const vragen = {
+    ochtend: [['uitgerust','Uitgerust wakker'],['mentale_energie','Mentale energie'],['lichamelijke_energie','Lichamelijke energie'],['slaapbeleving','Slaapbeleving']],
+    middag: [['mentale_energie','Mentale energie'],['mentale_belasting','Mentale belasting'],['spanning','Spanning of onrust'],['herstelgevoel','Herstel door rustmoment']],
+    avond: [['mentale_energie','Mentale energie'],['mentale_belasting','Mentale belasting'],['ontspannen','Gemakkelijk ontspannen'],['lichamelijke_energie','Lichamelijke energie']]
+  };
+  function lees(key) {
+    try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; }
+    catch { return []; }
+  }
+  let metingen = lees(KEY);
+  let pulse = lees(PULSE_KEY);
+  function gemiddelde(values) {
+    const geldig = values.filter(Number.isFinite);
+    return geldig.length ? geldig.reduce((a,b) => a+b,0)/geldig.length : null;
+  }
+  function toonVragen() {
+    $('questions').replaceChildren();
+    vragen[$('moment').value].forEach(([key,tekst]) => {
+      const label = document.createElement('label');
+      label.textContent = tekst + ' ';
+      const score = document.createElement('span');
+      score.className = 'score'; score.textContent = '5 / 10';
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = 1; input.max = 10; input.value = 5; input.dataset.key = key;
+      input.addEventListener('input', () => score.textContent = input.value + ' / 10');
+      label.append(score);
+      $('questions').append(label,input);
+    });
+  }
+  function inPeriode(datum,keuze) {
+    if (keuze === 'all') return true;
+    const verschil = Date.now() - new Date(datum).getTime();
+    return Number.isFinite(verschil) && verschil >= 0 && verschil < Number(keuze)*86400000;
+  }
+  function render() {
+    $('count').textContent = metingen.length + ' check-ins opgeslagen';
+    $('history').replaceChildren();
+    metingen.slice(-5).reverse().forEach(m => {
+      const li = document.createElement('li');
+      li.textContent = new Date(m.tijd).toLocaleString('nl-NL') + ' · ' + m.moment + ' · energie ' + (m.scores?.mentale_energie ?? '?') + '/10';
+      $('history').append(li);
+    });
+    const keuze = $('periode').value;
+    const selectie = metingen.filter(m => inPeriode(m.tijd,keuze));
+    $('energy').replaceChildren();
+    ['ochtend','middag','avond'].forEach(moment => {
+      const waarden = selectie.filter(m => m.moment === moment).map(m => m.scores?.mentale_energie);
+      const gem = gemiddelde(waarden);
+      const p = document.createElement('p');
+      p.textContent = moment + ': ' + (gem === null ? 'nog geen metingen' : gem.toFixed(1)+'/10 ('+waarden.filter(Number.isFinite).length+' metingen)');
+      $('energy').append(p);
+      if (gem !== null) {
+        const bar = document.createElement('progress'); bar.max = 10; bar.value = gem; $('energy').append(bar);
+      }
+    });
+    const belasting = selectie.map(m => m.scores?.mentale_belasting);
+    const gb = gemiddelde(belasting);
+    $('load').textContent = gb === null ? 'Nog geen metingen' : gb.toFixed(1)+'/10 ('+belasting.filter(Number.isFinite).length+' metingen)';
+    const nachten = pulse.filter(p => inPeriode(p.datum+'T12:00:00',keuze));
+    const pols = gemiddelde(nachten.map(p => p.rustpols_bpm));
+    const hrv = gemiddelde(nachten.map(p => p.nacht_hrv_ms));
+    const slaap = gemiddelde(nachten.map(p => p.slaap_totaal_min));
+    $('recovery').textContent = nachten.length ? 'Rustpols: '+(pols===null?'onbekend':pols.toFixed(1)+' bpm')+' · HRV: '+(hrv===null?'onbekend':hrv.toFixed(1)+' ms')+' · Slaap: '+(slaap===null?'onbekend':(slaap/60).toFixed(1)+' uur') : 'Geen Pulse-gegevens in deze periode';
+  }
+  function opslaan() {
+    const scores = {};
+    document.querySelectorAll('#questions input[type=range]').forEach(input => scores[input.dataset.key] = Number(input.value));
+    const item = {
+      tijd:new Date().toISOString(), moment:$('moment').value, scores,
+      activiteiten:[...document.querySelectorAll('#activities input:checked')].map(x => x.value),
+      notitie:$('note').value.trim()
+    };
+    const nieuw = [...metingen,item];
+    try {
+      localStorage.setItem(KEY,JSON.stringify(nieuw));
+      metingen = nieuw;
+      $('status').textContent = '✓ Opgeslagen om '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+      $('note').value = '';
+      document.querySelectorAll('#activities input').forEach(x => x.checked = false);
+    } catch(e) { $('status').textContent = 'Opslaan mislukt: '+e.message; return; }
+    try { render(); } catch(e) { $('status').textContent += ' · Dashboard kon niet worden bijgewerkt'; }
+  }
+  function wisCheckins() {
+    if (!confirm('Alle check-ins op dit apparaat definitief wissen? Je Pulse-gegevens blijven behouden.')) return;
+    try {
+      localStorage.removeItem(KEY);
+      metingen = [];
+      render();
+      $('clearStatus').textContent = '✓ Check-ins gewist. Pulse-gegevens behouden.';
+      $('status').textContent = '';
+    } catch(e) { $('clearStatus').textContent = 'Wissen mislukt: '+e.message; }
+  }
+  function getal(v) {
+    if (v === undefined || String(v).trim() === '') return null;
+    const n = Number(String(v).replace(',','.'));
+    return Number.isFinite(n) ? n : null;
+  }
+  async function importeerPulse(event) {
+    const file = event.target.files[0]; if (!file) return;
+    try {
+      const regels = (await file.text()).replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+      const kop = regels.shift().split(';').map(x => x.trim());
+      if (!kop.includes('datum') || !kop.includes('rustpols_bpm')) throw Error('Kies dagoverzicht.csv');
+      const rows = regels.filter(Boolean).map(regel => {
+        const cellen = regel.split(';'),rij = {};
+        kop.forEach((k,i) => rij[k] = cellen[i] || '');
+        return {datum:rij.datum,rustpols_bpm:getal(rij.rustpols_bpm),nacht_hrv_ms:getal(rij.nacht_hrv_ms),slaap_totaal_min:getal(rij.slaap_totaal_min)};
+      });
+      if (!rows.length || rows.some(r => !/^\d{4}-\d{2}-\d{2}$/.test(r.datum))) throw Error('Ongeldige datums');
+      const perDag = new Map(pulse.map(p => [p.datum,p]));
+      rows.forEach(r => perDag.set(r.datum,r));
+      const nieuw = [...perDag.values()].sort((a,b) => a.datum.localeCompare(b.datum));
+      localStorage.setItem(PULSE_KEY,JSON.stringify(nieuw));
+      pulse = nieuw;
+      $('pulseStatus').textContent = '✓ '+rows.length+' dagregels verwerkt, '+pulse.length+' unieke dagen';
+      render();
+    } catch(e) { $('pulseStatus').textContent = 'Import mislukt: '+e.message; }
+  }
+  function download(tekst,naam,type) {
+    const url = URL.createObjectURL(new Blob([tekst],{type}));
+    const a = document.createElement('a'); a.href=url; a.download=naam; a.click();
+    setTimeout(() => URL.revokeObjectURL(url),1500);
+  }
+  function exportCSV() {
+    const velden = ['tijd','moment','activiteiten','notitie','uitgerust','mentale_energie','lichamelijke_energie','slaapbeleving','mentale_belasting','spanning','herstelgevoel','ontspannen'];
+    const esc = x => '"'+String(x ?? '').replaceAll('"','""')+'"';
+    const regels = [velden.join(';'),...metingen.map(m => velden.map(k => esc(k==='activiteiten'?(m.activiteiten||[]).join(' | '):(k in m?m[k]:m.scores?.[k]))).join(';'))];
+    download('\uFEFF'+regels.join('\r\n'),'frank-health-lab.csv','text/csv;charset=utf-8');
+  }
+  const uur = new Date().getHours();
+  $('moment').value = uur<11?'ochtend':uur<17?'middag':'avond';
+  $('moment').addEventListener('change',toonVragen);
+  $('periode').addEventListener('change',render);
+  $('save').addEventListener('click',opslaan);
+  $('clearChecks').addEventListener('click',wisCheckins);
+  $('pulseFile').addEventListener('change',importeerPulse);
+  $('exportJSON').addEventListener('click',() => download(JSON.stringify(metingen,null,2),'frank-health-lab.json','application/json'));
+  $('exportCSV').addEventListener('click',exportCSV);
+  toonVragen(); render();
+})();
+</script>
+</body></html>
