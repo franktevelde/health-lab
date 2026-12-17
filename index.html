@@ -2,146 +2,54 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#087d73">
-
 <title>Frank Health Lab</title>
 
 <style>
-:root {
-  font-family: system-ui, -apple-system, sans-serif;
-  color-scheme: light;
+*{box-sizing:border-box}
+body{
+ font-family:system-ui,-apple-system,sans-serif;
+ background:#f3f7f6;color:#243b3a;
+ margin:0;padding:16px
 }
-
-body {
-  background: #f3f7f6;
-  color: #243b3a;
-  margin: 0;
-  padding: 16px;
+main{max-width:560px;margin:auto}
+h1{color:#087d73;font-size:28px}
+h2{font-size:20px;margin-top:0}
+.card{
+ background:white;padding:20px;
+ border-radius:18px;margin-bottom:16px;
+ box-shadow:0 3px 14px #0000000b
 }
-
-main {
-  max-width: 560px;
-  margin: auto;
+label{display:block;margin:16px 0 8px;font-weight:600}
+select,textarea,button,input[type=file]{
+ width:100%;padding:12px;font-size:16px;
+ border-radius:10px
 }
-
-h1 {
-  color: #087d73;
-  font-size: 28px;
-  margin-bottom: 6px;
+select,textarea{border:1px solid #cadbd7}
+input[type=range]{width:100%;accent-color:#087d73}
+button{
+ background:#087d73;color:white;
+ border:0;font-weight:600;margin-top:14px
 }
-
-h2 {
-  font-size: 20px;
-  margin-top: 0;
+button.secondary{background:#456e78}
+button:focus-visible,input:focus-visible,
+select:focus-visible,textarea:focus-visible{
+ outline:3px solid orange
 }
-
-.subtitle {
-  color: #647875;
-  margin-bottom: 24px;
+.score{float:right;color:#087d73}
+fieldset{
+ border:1px solid #cadbd7;
+ border-radius:12px;margin-top:18px
 }
-
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 3px 14px #0000000b;
+.choice{
+ display:flex;align-items:center;
+ gap:12px;font-weight:400;margin:12px 0
 }
-
-label {
-  display: block;
-  margin-top: 18px;
-  margin-bottom: 8px;
-  font-weight: 600;
-}
-
-select,
-textarea,
-button,
-input[type="file"] {
-  width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-  box-sizing: border-box;
-  font-size: 16px;
-}
-
-select,
-textarea {
-  border: 1px solid #cadbd7;
-  background: white;
-  color: #243b3a;
-}
-
-input[type="range"] {
-  width: 100%;
-  accent-color: #087d73;
-}
-
-button {
-  background: #087d73;
-  color: white;
-  border: none;
-  font-weight: 600;
-  margin-top: 16px;
-  cursor: pointer;
-}
-
-button.secondary {
-  background: #456e78;
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid #e5a500;
-}
-
-.score {
-  float: right;
-  color: #087d73;
-}
-
-fieldset {
-  border: 1px solid #cadbd7;
-  border-radius: 12px;
-  margin-top: 20px;
-  padding: 14px;
-}
-
-legend {
-  font-weight: 600;
-}
-
-.choice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 400;
-  margin: 12px 0;
-}
-
-.choice input {
-  width: 20px;
-  height: 20px;
-  accent-color: #087d73;
-}
-
-small {
-  color: #647875;
-  line-height: 1.5;
-}
-
-#status {
-  color: #087d73;
-  font-weight: 600;
-}
-
-li {
-  margin-bottom: 10px;
-}
+.choice input{width:20px;height:20px}
+small{color:#647875}
+[hidden]{display:none!important}
+#status{color:#087d73;font-weight:600}
 </style>
 </head>
 
@@ -149,211 +57,139 @@ li {
 <main>
 
 <h1>🌿 Frank Health Lab</h1>
-
-<p class="subtitle">
-  Versie 0.3 · Nieuwsgierigheid boven controle
-</p>
+<p>Versie 0.4 · Nieuwsgierigheid boven controle</p>
 
 <div class="card">
-
 <h2>🧠 Mijn dagelijkse check-in</h2>
 
-<p>
-  Hoe gaat het met je energie?
-  Een meting overslaan is helemaal prima.
-</p>
-
 <label for="moment">Meetmoment</label>
-
 <select id="moment">
-  <option value="ochtend">🌅 Ochtend</option>
-  <option value="middag">☀️ Middag</option>
-  <option value="avond">🌙 Avond</option>
+<option value="ochtend">🌅 Ochtend</option>
+<option value="middag">☀️ Middag</option>
+<option value="avond">🌙 Avond</option>
 </select>
 
-<div id="questions"></div>
+<div id="ochtend">
+<label>Hoe uitgerust voel je je?
+<span class="score"></span></label>
+<input type="range" data-key="uitgerust" min="1" max="10" value="5">
+
+<label>Mentale energie
+<span class="score"></span></label>
+<input type="range" data-key="mentale_energie" min="1" max="10" value="5">
+
+<label>Lichamelijke energie
+<span class="score"></span></label>
+<input type="range" data-key="lichamelijke_energie" min="1" max="10" value="5">
+
+<label>Hoe was je slaap?
+<span class="score"></span></label>
+<input type="range" data-key="slaapbeleving" min="1" max="10" value="5">
+</div>
+
+<div id="middag" hidden>
+<label>Mentale energie nu
+<span class="score"></span></label>
+<input type="range" data-key="mentale_energie" min="1" max="10" value="5">
+
+<label>Mentale belasting
+<span class="score"></span></label>
+<input type="range" data-key="mentale_belasting" min="1" max="10" value="5">
+
+<label>Spanning of onrust
+<span class="score"></span></label>
+<input type="range" data-key="spanning" min="1" max="10" value="5">
+
+<label>Hoe goed hielp een rustmoment?
+<span class="score"></span></label>
+<input type="range" data-key="herstelgevoel" min="1" max="10" value="5">
+</div>
+
+<div id="avond" hidden>
+<label>Mentale energie nu
+<span class="score"></span></label>
+<input type="range" data-key="mentale_energie" min="1" max="10" value="5">
+
+<label>Mentale belasting vanmiddag
+<span class="score"></span></label>
+<input type="range" data-key="mentale_belasting" min="1" max="10" value="5">
+
+<label>Hoe gemakkelijk kun je ontspannen?
+<span class="score"></span></label>
+<input type="range" data-key="ontspannen" min="1" max="10" value="5">
+
+<label>Lichamelijke energie
+<span class="score"></span></label>
+<input type="range" data-key="lichamelijke_energie" min="1" max="10" value="5">
+</div>
 
 <fieldset>
-  <legend>Wat heb je gedaan?</legend>
+<legend>Wat heb je gedaan?</legend>
+<p><small>Meerdere keuzes mogelijk.</small></p>
+<div id="activities">
 
-  <p><small>Meerdere keuzes mogelijk.</small></p>
-
-  <div id="activities">
-
-<label class="choice">
-<input type="checkbox" value="Gesprekken / overleg">
-Gesprekken / overleg
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Geconcentreerd denkwerk">
-Geconcentreerd denkwerk
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Fietsen / woon-werk">
-Fietsen / woon-werk
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Wandelen / bewegen">
-Wandelen / bewegen
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Krachttraining / sporten">
-Krachttraining / sporten
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Eten / koken">
-Eten / koken
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Rust / ontspanning">
-Rust / ontspanning
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Sociale activiteit">
-Sociale activiteit
-</label>
-
-<label class="choice">
-<input type="checkbox" value="Anders">
-Anders
-</label>
+<label class="choice"><input type="checkbox" value="Gesprekken / overleg">Gesprekken / overleg</label>
+<label class="choice"><input type="checkbox" value="Geconcentreerd denkwerk">Geconcentreerd denkwerk</label>
+<label class="choice"><input type="checkbox" value="Fietsen / woon-werk">Fietsen / woon-werk</label>
+<label class="choice"><input type="checkbox" value="Wandelen / bewegen">Wandelen / bewegen</label>
+<label class="choice"><input type="checkbox" value="Krachttraining / sporten">Krachttraining / sporten</label>
+<label class="choice"><input type="checkbox" value="Eten / koken">Eten / koken</label>
+<label class="choice"><input type="checkbox" value="Rust / ontspanning">Rust / ontspanning</label>
+<label class="choice"><input type="checkbox" value="Sociale activiteit">Sociale activiteit</label>
+<label class="choice"><input type="checkbox" value="Anders">Anders</label>
 
 </div>
 </fieldset>
 
 <label for="note">Bijzonderheden (optioneel)</label>
+<textarea id="note" rows="3" maxlength="300"></textarea>
 
-<textarea
-  id="note"
-  rows="3"
-  maxlength="300"
-  placeholder="Wat viel je vandaag op?"
-></textarea>
-
-<button id="save">
-  Bewaar mijn check-in
-</button>
-
+<button id="save" type="button">Bewaar mijn check-in</button>
 <p id="status" role="status" aria-live="polite"></p>
-
 </div>
 
 <div class="card">
-
 <h2>📊 Mijn eerste inzichten</h2>
-
-<p id="insights">
-  Nog geen metingen beschikbaar.
-</p>
-
-<small>
-  We onderzoeken persoonlijke patronen.
-  Dit is geen medische beoordeling.
-</small>
-
+<p id="insights">Nog geen metingen beschikbaar.</p>
+<small>Persoonlijke patronen, geen medische beoordeling.</small>
 </div>
 
 <div class="card">
-
 <h2>❤️ Mijn Pulse-gegevens</h2>
-
-<p>
-  Importeer je bestand
-  <strong>dagoverzicht.csv</strong>
-  vanuit Pulse.
-</p>
-
-<input
-  type="file"
-  id="pulseFile"
-  accept=".csv,text/csv"
->
-
+<p>Importeer <strong>dagoverzicht.csv</strong> vanuit Pulse.</p>
+<input type="file" id="pulseFile" accept=".csv,text/csv">
 <p id="pulseStatus" role="status"></p>
-
 <p id="pulseStats"></p>
-
 </div>
 
 <div class="card">
-
 <h2>📋 Mijn metingen</h2>
-
 <p id="count"></p>
-
 <ul id="history"></ul>
 
-<button class="secondary" id="exportJSON">
-  Exporteer JSON
+<button class="secondary" id="exportJSON" type="button">
+Exporteer JSON
 </button>
 
-<button class="secondary" id="exportCSV">
-  Exporteer CSV
+<button class="secondary" id="exportCSV" type="button">
+Exporteer CSV
 </button>
 
-<p>
-  <small>
-    Je gegevens worden lokaal in deze browser bewaard.
-    Maak regelmatig een export als back-up.
-    Er is nog geen synchronisatie tussen apparaten.
-  </small>
-</p>
-
+<p><small>
+Gegevens blijven lokaal in deze browser.
+Maak regelmatig een back-up.
+</small></p>
 </div>
 
 </main>
-
 <script>
 "use strict";
 
-const STORAGE_KEY = "frank-health-lab-v1";
+const KEY = "frank-health-lab-v1";
 const PULSE_KEY = "frank-pulse-daily-v1";
-
-const questions = {
-  ochtend: [
-    ["uitgerust", "Hoe uitgerust voel je je?"],
-    ["mentale_energie", "Mentale energie"],
-    ["lichamelijke_energie", "Lichamelijke energie"],
-    ["slaapbeleving", "Hoe was je slaap?"]
-  ],
-
-  middag: [
-    ["mentale_energie", "Mentale energie nu"],
-    ["mentale_belasting", "Mentale belasting"],
-    ["spanning", "Spanning of onrust"],
-    ["herstelgevoel", "Hoe goed hielp een rustmoment?"]
-  ],
-
-  avond: [
-    ["mentale_energie", "Mentale energie nu"],
-    ["mentale_belasting", "Mentale belasting vanmiddag"],
-    ["ontspannen", "Hoe gemakkelijk kun je ontspannen?"],
-    ["lichamelijke_energie", "Lichamelijke energie"]
-  ]
-};
-
-const activityOptions = [
-  "Gesprekken / overleg",
-  "Geconcentreerd denkwerk",
-  "Fietsen / woon-werk",
-  "Wandelen / bewegen",
-  "Krachttraining / sporten",
-  "Eten / koken",
-  "Rust / ontspanning",
-  "Sociale activiteit",
-  "Anders"
-];
-
 const $ = id => document.getElementById(id);
 
-function loadData(key) {
+function load(key) {
   try {
     const value = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(value) ? value : [];
@@ -362,57 +198,244 @@ function loadData(key) {
   }
 }
 
-let measurements = loadData(STORAGE_KEY);
-let pulseData = loadData(PULSE_KEY);
+let metingen = load(KEY);
+let pulse = load(PULSE_KEY);
 
-function average(values) {
-  const valid = values.filter(
-    value => typeof value === "number" &&
-             Number.isFinite(value)
+function gemiddelde(values) {
+  const geldig = values.filter(
+    x => typeof x === "number" && Number.isFinite(x)
   );
-
-  if (!valid.length) return null;
-
-  return valid.reduce((a, b) => a + b, 0) / valid.length;
+  if (!geldig.length) return null;
+  return geldig.reduce((a,b) => a+b,0) / geldig.length;
 }
 
-function showQuestions() {
+function updateScores() {
+  document.querySelectorAll('input[type="range"]').forEach(input => {
+    const score = input.previousElementSibling
+      .querySelector(".score");
+    if (score) score.textContent = input.value + " / 10";
+  });
+}
+
+function toonMoment() {
   const moment = $("moment").value;
-  const container = $("questions");
+  ["ochtend","middag","avond"].forEach(id => {
+    $(id).hidden = id !== moment;
+  });
+}
 
-  container.replaceChildren();
+function render() {
+  $("count").textContent = metingen.length +
+    " check-ins opgeslagen";
 
-  questions[moment].forEach(([id, text]) => {
-    const wrapper = document.createElement("div");
+  const history = $("history");
+  history.replaceChildren();
 
-    const label = document.createElement("label");
-    label.htmlFor = id;
-    label.textContent = text;
-
-    const score = document.createElement("span");
-    score.className = "score";
-    score.textContent = "5 / 10";
-
-    const input = document.createElement("input");
-    input.type = "range";
-    input.id = id;
-    input.min = "1";
-    input.max = "10";
-    input.value = "5";
-
-    input.addEventListener("input", () => {
-      score.textContent = input.value + " / 10";
-    });
-
-    label.appendChild(score);
-    wrapper.append(label, input);
-    container.appendChild(wrapper);
+  metingen.slice(-6).reverse().forEach(item => {
+    const li = document.createElement("li");
+    li.textContent =
+      new Date(item.tijd).toLocaleString("nl-NL") +
+      " · " + item.moment +
+      " · energie " +
+      (item.scores.mentale_energie ?? "?") + "/10";
+    history.appendChild(li);
   });
 
-  $("status").textContent = "";
+  const energie = gemiddelde(
+    metingen.map(x => x.scores.mentale_energie)
+  );
+
+  $("insights").textContent = energie === null
+    ? "Nog geen metingen beschikbaar."
+    : "Gemiddelde mentale energie: " +
+      energie.toFixed(1) + " / 10";
+
+  const pols = gemiddelde(
+    pulse.map(x => x.rustpols_bpm)
+  );
+  const slaap = gemiddelde(
+    pulse.map(x => x.slaap_totaal_min)
+  );
+
+  $("pulseStats").textContent = pulse.length
+    ? pulse.length + " dagen · Rustpols: " +
+      (pols === null ? "onbekend" : pols.toFixed(1) + " bpm") +
+      " · Slaap: " +
+      (slaap === null ? "onbekend" :
+       (slaap/60).toFixed(1) + " uur")
+    : "Nog geen Pulse-data geïmporteerd.";
 }
 
-function showActivities() {
-  const container = $("activities");
+function opslaan() {
+  const moment = $("moment").value;
+  const scores = {};
 
-  activityOptions
+  document.querySelectorAll(
+    "#" + moment + ' input[type="range"]'
+  ).forEach(input => {
+    scores[input.dataset.key] = Number(input.value);
+  });
+
+  const activiteiten = Array.from(
+    document.querySelectorAll("#activities input:checked")
+  ).map(input => input.value);
+
+  const item = {
+    tijd: new Date().toISOString(),
+    moment,
+    scores,
+    activiteiten,
+    notitie: $("note").value.trim()
+  };
+
+  metingen.push(item);
+
+  try {
+    localStorage.setItem(KEY, JSON.stringify(metingen));
+    $("status").textContent = "Opgeslagen ✓";
+    $("note").value = "";
+
+    document.querySelectorAll(
+      "#activities input"
+    ).forEach(x => x.checked = false);
+
+    render();
+  } catch {
+    metingen.pop();
+    $("status").textContent = "Opslaan mislukt.";
+  }
+}
+
+function getal(value) {
+  if (value === undefined || value.trim() === "") return null;
+  const n = Number(value.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+async function importeerPulse(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    const tekst = (await file.text())
+      .replace(/^\uFEFF/, "").trim();
+
+    const regels = tekst.split(/\r?\n/);
+    const kop = regels.shift().split(";")
+      .map(x => x.trim());
+
+    if (!kop.includes("datum") ||
+        !kop.includes("rustpols_bpm")) {
+      throw new Error("Ongeldig Pulse-bestand");
+    }
+
+    const data = regels.filter(Boolean).map(regel => {
+      const cellen = regel.split(";");
+      const rij = {};
+
+      kop.forEach((naam,i) => {
+        rij[naam] = cellen[i] || "";
+      });
+
+      return {
+        datum: rij.datum,
+        rustpols_bpm: getal(rij.rustpols_bpm),
+        slaap_totaal_min: getal(rij.slaap_totaal_min),
+        nacht_hrv_ms: getal(rij.nacht_hrv_ms),
+        slaapscore: getal(rij.slaapscore)
+      };
+    });
+
+    if (!data.length || data.some(x =>
+      !/^\d{4}-\d{2}-\d{2}$/.test(x.datum)
+    )) {
+      throw new Error("Geen geldige datums");
+    }
+
+    localStorage.setItem(PULSE_KEY, JSON.stringify(data));
+    pulse = data;
+    $("pulseStatus").textContent =
+      "Import gelukt: " + data.length + " dagen.";
+    render();
+
+  } catch(e) {
+    $("pulseStatus").textContent =
+      "Import mislukt: " + e.message;
+  }
+}
+
+function download(content,naam,type) {
+  const blob = new Blob([content],{type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = naam;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+function exportJSON() {
+  download(
+    JSON.stringify(metingen,null,2),
+    "frank-health-lab.json",
+    "application/json"
+  );
+}
+
+function exportCSV() {
+  const velden = [
+    "tijd","moment","activiteiten","notitie",
+    "uitgerust","mentale_energie",
+    "lichamelijke_energie","slaapbeleving",
+    "mentale_belasting","spanning",
+    "herstelgevoel","ontspannen"
+  ];
+
+  const esc = x =>
+    '"' + String(x ?? "").replaceAll('"','""') + '"';
+
+  const regels = [
+    velden.join(";"),
+    ...metingen.map(item =>
+      velden.map(veld => {
+        if (veld === "activiteiten")
+          return esc(item.activiteiten.join(" | "));
+        return esc(
+          veld in item ? item[veld] : item.scores[veld]
+        );
+      }).join(";")
+    )
+  ];
+
+  download(
+    "\uFEFF" + regels.join("\r\n"),
+    "frank-health-lab.csv",
+    "text/csv;charset=utf-8"
+  );
+}
+
+const uur = new Date().getHours();
+$("moment").value =
+  uur < 11 ? "ochtend" :
+  uur < 17 ? "middag" : "avond";
+
+$("moment").addEventListener("change",toonMoment);
+
+document.querySelectorAll(
+  'input[type="range"]'
+).forEach(input => {
+  input.addEventListener("input",updateScores);
+});
+
+$("save").addEventListener("click",opslaan);
+$("pulseFile").addEventListener("change",importeerPulse);
+$("exportJSON").addEventListener("click",exportJSON);
+$("exportCSV").addEventListener("click",exportCSV);
+
+toonMoment();
+updateScores();
+render();
+</script>
+
+</body>
+</html>
