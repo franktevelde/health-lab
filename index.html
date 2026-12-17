@@ -149,9 +149,39 @@ small{color:#647875}
 </div>
 
 <div class="card">
-<h2>📊 Mijn eerste inzichten</h2>
-<p id="insights">Nog geen metingen beschikbaar.</p>
-<small>Persoonlijke patronen, geen medische beoordeling.</small>
+
+<h2>📊 Mijn Health Lab Dashboard</h2>
+
+<label for="periode">Bekijk periode</label>
+
+<select id="periode">
+  <option value="7">Laatste 7 dagen</option>
+  <option value="21" selected>Laatste 21 dagen</option>
+  <option value="all">Alle metingen</option>
+</select>
+
+<h3>⚡ Mijn energieverloop</h3>
+<div id="energieDashboard">
+  Nog onvoldoende gegevens.
+</div>
+
+<h3>🧠 Mentale belasting</h3>
+<div id="belastingDashboard">
+  Nog onvoldoende gegevens.
+</div>
+
+<h3>❤️ Slaap en herstel</h3>
+<div id="herstelDashboard">
+  Nog onvoldoende gegevens.
+</div>
+
+<p>
+<small>
+We onderzoeken patronen, geen prestaties.
+Een hogere belasting is niet automatisch negatief.
+</small>
+</p>
+
 </div>
 
 <div class="card">
@@ -245,7 +275,7 @@ function render() {
     metingen.map(x => x.scores.mentale_energie)
   );
 
-  $("insights").textContent = energie === null
+  updateDashboard();
     ? "Nog geen metingen beschikbaar."
     : "Gemiddelde mentale energie: " +
       energie.toFixed(1) + " / 10";
@@ -432,9 +462,117 @@ $("pulseFile").addEventListener("change",importeerPulse);
 $("exportJSON").addEventListener("click",exportJSON);
 $("exportCSV").addEventListener("click",exportCSV);
 
+function updateDashboard() {
+
+  const keuze = $("periode").value;
+
+  const vandaag = new Date();
+
+  const geselecteerd = metingen.filter(item => {
+
+    if (keuze === "all") return true;
+
+    const datum = new Date(item.tijd);
+
+    const verschil =
+      (vandaag - datum) / 86400000;
+
+    return verschil >= 0 &&
+           verschil < Number(keuze);
+  });
+
+  const momenten = [
+    ["ochtend", "🌅 Ochtend"],
+    ["middag", "☀️ Middag"],
+    ["avond", "🌙 Avond"]
+  ];
+
+  const energieHTML = momenten.map(
+    ([moment, naam]) => {
+
+      const waarden = geselecteerd
+        .filter(x => x.moment === moment)
+        .map(x => x.scores.mentale_energie);
+
+      const gem = gemiddelde(waarden);
+
+      if (gem === null) {
+        return `<p>${naam}: nog geen gegevens</p>`;
+      }
+
+      return `
+        <p><strong>${naam}</strong>
+        ${gem.toFixed(1)} / 10
+        (${waarden.length} metingen)</p>
+
+        <progress
+          value="${gem}"
+          max="10"
+          style="width:100%;accent-color:#087d73">
+        </progress>
+      `;
+    }
+  ).join("");
+
+  $("energieDashboard").innerHTML = energieHTML;
+
+  const belasting = geselecteerd
+    .map(x => x.scores.mentale_belasting);
+
+  const gemBelasting = gemiddelde(belasting);
+
+  $("belastingDashboard").textContent =
+    gemBelasting === null
+      ? "Nog geen gegevens over mentale belasting."
+      : "Gemiddelde mentale belasting: " +
+        gemBelasting.toFixed(1) +
+        " / 10 (" +
+        belasting.filter(Number.isFinite).length +
+        " metingen)";
+
+  const pulseSelectie = pulse.filter(item => {
+
+    if (keuze === "all") return true;
+
+    const datum = new Date(item.datum + "T12:00:00");
+
+    const verschil =
+      (vandaag - datum) / 86400000;
+
+    return verschil >= 0 &&
+           verschil < Number(keuze);
+  });
+
+  const rustpols = gemiddelde(
+    pulseSelectie.map(x => x.rustpols_bpm)
+  );
+
+  const hrv = gemiddelde(
+    pulseSelectie.map(x => x.nacht_hrv_ms)
+  );
+
+  $("herstelDashboard").textContent =
+    rustpols === null && hrv === null
+      ? "Nog geen Pulse-gegevens voor deze periode."
+      : "Gemiddelde rustpols: " +
+        (rustpols === null
+          ? "onbekend"
+          : rustpols.toFixed(1) + " bpm") +
+        " · HRV: " +
+        (hrv === null
+          ? "onbekend"
+          : hrv.toFixed(1) + " ms");
+}
+
+$("periode").addEventListener(
+  "change",
+  updateDashboard
+);
+
 toonMoment();
 updateScores();
 render();
+updateDashboard();
 </script>
 
 </body>
